@@ -39,7 +39,7 @@ test('attachments are saved, retried, and never opened as a page', async () => {
   const [entry] = (await check(address)).messages;
   assert.equal(entry.files, 1);
   const mail = await ok('GET', `messages/${address.id}/${entry.id}`);
-  assert.deepEqual(mail.attachments.map((a) => [a.saved, a.inline, a.url]), [[true, false, undefined], [true, true, undefined]]);
+  assert.deepEqual(mail.attachments.map((a) => [a.saved, a.ref, a.url]), [[true, undefined, undefined], [true, 'cid:logo@x', undefined]]);
   const res = await call('GET', `files/${address.id}/${entry.id}/0`);
   assert.deepEqual(Buffer.from(await res.arrayBuffer()), data);
   assert.equal(res.headers.get('content-disposition'), 'attachment');

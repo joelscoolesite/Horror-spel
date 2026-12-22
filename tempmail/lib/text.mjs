@@ -1,17 +1,20 @@
 const LINK = /https?:\/\/\S+/gi;
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€' };
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', laquo: '«', raquo: '»', copy: '©' };
+
+export const decodeEntities = (text) =>
+  text.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]+);/gi, (all, name) => {
+    if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? all;
+    const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+  });
 
 export function htmlToText(html) {
-  return html
+  const text = html
     .replace(/<(style|script|head|title)\b[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi, ' ')
     .replace(/<(br|\/p|\/div|\/tr|\/td|\/h[1-6]|\/li)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]+);/gi, (all, name) => {
-      if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? all;
-      const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
-    });
+    .replace(/<[^>]*>/g, '');
+  return decodeEntities(text);
 }
 
 export function preview(text) {

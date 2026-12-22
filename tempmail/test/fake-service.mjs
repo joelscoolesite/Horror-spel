@@ -85,6 +85,38 @@ export async function startFakeService({ domains = ['example-post.test', 'other-
   return service;
 }
 
+// A stand-in for Guerrilla Mail, built from answers of the real service.
+export async function startFakeGuerrilla() {
+  const service = { inboxes: new Map(), sessions: new Map() };
+  service.deliver = (name, mail) => {
+    if (!service.inboxes.has(name)) service.inboxes.set(name, []);
+    const id = 900000 + Math.floor(Math.random() * 1e6);
+    service.inboxes.get(name).unshift({ mail_id: String(id), mail_timestamp: String(Math.floor(Date.now() / 1000)), att: 0, content_type: 'text', ...mail });
+  };
+  const welcome = { mail_id: 1, mail_from: 'no-reply@guerrillamail.com', mail_timestamp: 0, mail_subject: 'Welcome to Guerrilla Mail', att: 0 };
+  const server = createServer((req, res) => {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const send = (body) => res.end(JSON.stringify(body));
+    if (q.get('f') === 'set_email_user') {
+      const sid = randomUUID();
+      service.sessions.set(sid, q.get('email_user'));
+      return send({ email_addr: `${q.get('email_user')}@guerrillamailblock.com`, sid_token: sid });
+    }
+    const name = service.sessions.get(q.get('sid_token'));
+    if (!name) return send({ error: 'Please call get_email_address or set_email_user first' });
+    const mails = [...(service.inboxes.get(name) ?? []), welcome];
+    if (q.get('f') === 'get_email_list') {
+      const offset = Number(q.get('offset'));
+      return send({ list: mails.slice(offset, offset + 20).map(({ mail_id }) => ({ mail_id })), email: `${name}@guerrillamailblock.com` });
+    }
+    return send(mails.find((m) => String(m.mail_id) === q.get('email_id')) ?? false);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  service.url = `http://127.0.0.1:${server.address().port}`;
+  service.close = () => server.close();
+  return service;
+}
+
 // The real storage library against Netlify's own local storage server.
 export async function startStorage(directory) {
   const { BlobsServer } = await import('@netlify/blobs/server');

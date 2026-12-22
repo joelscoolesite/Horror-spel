@@ -3,20 +3,22 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after } from 'node:test';
-import { startFakeService, startStorage } from './fake-service.mjs';
+import { startFakeGuerrilla, startFakeService, startStorage } from './fake-service.mjs';
 
 export const PASSWORD = 'correct horse battery';
 
 const folder = await mkdtemp(join(tmpdir(), 'tempmail-'));
 const storage = await startStorage(folder);
 export const service = await startFakeService();
-process.env.TEMPMAIL_PROVIDERS = `fake=${service.url}`;
+export const guerrilla = await startFakeGuerrilla();
+process.env.TEMPMAIL_PROVIDERS = `fake=${service.url},guerrilla=${guerrilla.url}`;
 process.env.APP_PASSWORD = PASSWORD;
 const { default: handler } = await import('../netlify/functions/api.mjs');
 export const { default: sync } = await import('../netlify/functions/sync.mjs');
 
 after(async () => {
   service.close();
+  guerrilla.close();
   await storage.stop();
   await rm(folder, { recursive: true, force: true });
 });

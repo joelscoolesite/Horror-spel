@@ -13,7 +13,7 @@ const blobs = () => getStore({ name: 'tempmail', consistency: 'strong' });
 export const safeId = (id) =>
   /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : 'x' + createHash('sha256').update(String(id)).digest('hex').slice(0, 32);
 
-// Changes a JSON value without losing changes made at the same time by the hourly sync or another device.
+// Changes a JSON value without losing changes made at the same time by the scheduled sync or another device.
 async function change(key, empty, edit) {
   const store = blobs();
   for (let attempt = 0; attempt < 12; attempt++) {

@@ -49,7 +49,7 @@ async function route(req, context, action, args) {
       await mail.syncAll(8000);
       return json(await mail.fullState());
     case 'GET domains':
-      return json(await mail.listDomains());
+      return json(await mail.domainChoices());
     case 'POST addresses':
       return json(await mail.createAddress(body), 201);
     case 'PATCH addresses':

@@ -22,9 +22,9 @@ const FIRST = 'amber,brisk,calm,clever,cosmic,crisp,dusty,early,faint,gentle,gol
 const SECOND = 'badger,beacon,birch,bison,brook,canyon,cedar,comet,coral,crane,ember,falcon,fern,finch,fjord,fox,glacier,harbor,hazel,heron,island,juniper,lantern,lark,lynx,maple,marsh,meadow,moth,otter,owl,panda,pebble,pine,raven,reef,river,sparrow,spruce,walnut'.split(',');
 const pick = (items) => items[randomInt(items.length)];
 
-export async function listDomains() {
+async function listDomains() {
   const results = await Promise.allSettled(
-    [...providers().values()].map(async (p) => (await p.domains()).map((domain) => ({ domain, provider: p.name }))),
+    [...providers().values()].map(async (p) => (await p.domains()).map((domain) => ({ domain, provider: p.name, open: Boolean(p.open) }))),
   );
   const seen = new Set();
   const domains = results
@@ -40,30 +40,18 @@ export async function createAddress({ name = '', domain = '', label = '' }) {
     throw new UserError(400, 'Use 3 to 40 letters, numbers, dots or dashes for the name.');
   }
   const domains = await listDomains();
-  const choice = domain
-    ? domains.find((d) => d.domain === domain)
-    : pick(domains.filter((d) => d.provider === domains[0].provider));
-  if (!choice) throw new UserError(400, 'That domain is no longer available. Pick another one.');
+  if (domain && !domains.some((d) => d.domain === domain)) throw new UserError(400, 'That domain is no longer available. Pick another one.');
 
-  const provider = providers().get(choice.provider);
-  const password = randomBytes(18).toString('base64url');
-  for (let attempt = 0; ; attempt++) {
-    const local = name || `${pick(FIRST)}${pick(SECOND)}${randomInt(10, 1000)}`;
-    const email = `${local}@${choice.domain}`;
-    try {
-      await provider.register(email, password);
-    } catch (error) {
-      if (error.status === 422 && name) throw new UserError(409, 'That name is already taken. Try another one.');
-      if (error.status === 422 && attempt < 3) continue;
-      if (error.status === 429) throw new UserError(429, 'Too many new addresses in a short time. Wait a minute and try again.');
-      console.error('register failed', error);
-      throw new UserError(502, "The mail service didn't accept a new address. Try again in a minute.");
-    }
+  // Without a chosen domain, a service that refuses is followed by the next one.
+  const services = domain ? [domains.find((d) => d.domain === domain).provider] : [...new Set(domains.map((d) => d.provider))];
+  for (const service of services) {
+    const host = domain || pick(domains.filter((d) => d.provider === service)).domain;
+    const email = await register(providers().get(service), name, host);
+    if (!email) continue;
     const address = {
       id: randomBytes(9).toString('base64url'),
-      address: email,
-      password,
-      provider: provider.name,
+      ...email,
+      provider: service,
       label: cleanLabel(label),
       createdAt: new Date().toISOString(),
       gone: false,
@@ -71,11 +59,39 @@ export async function createAddress({ name = '', domain = '', label = '' }) {
     await store.changeAddresses((all) => void all.push(address));
     return publicAddress(address);
   }
+  throw new UserError(502, "The mail service didn't accept a new address. Try again in a minute.");
+}
+
+async function register(provider, name, host) {
+  const taken = new UserError(409, 'That name is already taken. Try another one.');
+  // Without passwords, the same name on another domain would be the same inbox.
+  if (name && provider.open) {
+    const same = (a) => a.provider === provider.name && a.address.split('@')[0] === name;
+    if ((await store.getAddresses()).some(same)) throw taken;
+  }
+  const password = randomBytes(18).toString('base64url');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const number = provider.open ? randomInt(100_000, 1_000_000) : randomInt(10, 1000);
+    const address = `${name || pick(FIRST) + pick(SECOND) + number}@${host}`;
+    try {
+      await provider.register(address, password);
+      return { address, password };
+    } catch (error) {
+      if (error.status === 422 && name) throw taken;
+      if (error.status === 422) continue;
+      console.error(`${provider.name} refused a new address:`, error.message);
+      return null;
+    }
+  }
+  return null;
 }
 
 export const cleanLabel = (label) => String(label ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 const publicAddress = ({ id, address, label, createdAt, gone }) => ({ id, address, label, createdAt, gone });
+
+const publicDomain = ({ domain, open }) => ({ domain, open });
+export const domainChoices = async () => (await listDomains()).map(publicDomain);
 
 const listEntries = (address, entries) =>
   Object.entries(entries)
@@ -125,7 +141,7 @@ async function login(provider, address) {
 
 async function saveFiles(provider, token, address, id, message) {
   for (const [n, file] of message.attachments.entries()) {
-    if (file.saved || file.tooBig) continue;
+    if (file.saved || file.tooBig || file.unavailable) continue;
     try {
       const data = await provider.download(token, file.url, MAX_FILE);
       if (!data) {
@@ -139,32 +155,17 @@ async function saveFiles(provider, token, address, id, message) {
       console.warn(`attachment ${n} of ${id} not saved yet:`, error.message);
     }
   }
-  return message.attachments.filter((f) => !f.saved && !f.tooBig).length;
+  return message.attachments.filter((f) => !f.saved && !f.tooBig && !f.unavailable).length;
 }
 
-const joined = (value) => (Array.isArray(value) ? value.join('\n') : String(value ?? ''));
-
 function toMessage(remote) {
-  const text = joined(remote.text);
-  const html = joined(remote.html).slice(0, MAX_HTML);
+  const html = remote.html.slice(0, MAX_HTML);
   return {
-    from: { name: remote.from?.name ?? '', address: remote.from?.address ?? '' },
-    to: (remote.to ?? []).map((t) => t.address),
-    subject: remote.subject ?? '',
-    text,
+    ...remote,
     html,
-    date: remote.createdAt ?? new Date().toISOString(),
-    attachments: (remote.attachments ?? []).map((a) => {
-      const contentId = String(a.contentId ?? '').replace(/^<|>$/g, '');
-      return {
-        name: a.filename || 'attachment',
-        type: a.contentType || 'application/octet-stream',
-        contentId,
-        inline: a.disposition === 'inline' && Boolean(contentId) && html.includes(`cid:${contentId}`),
-        size: 0,
-        saved: false,
-        url: a.downloadUrl ?? '',
-      };
+    attachments: remote.attachments.map(({ refs, ...file }) => {
+      const ref = refs.find((r) => html.includes(r));
+      return { ...file, ...(ref && { ref }), size: 0, saved: false };
     }),
   };
 }
@@ -178,7 +179,7 @@ function toEntry(message, missing) {
     code: findCode(message.subject, body),
     date: message.date,
     read: false,
-    files: message.attachments.filter((a) => !a.inline).length,
+    files: message.attachments.filter((a) => !a.ref).length,
     ...(missing && { missing, tries: 1 }),
   };
 }
@@ -191,8 +192,8 @@ export async function syncAddress(address, deadline) {
     const unknown = new Map();
     for (let page = 1; page <= 50; page++) {
       const before = unknown.size;
-      for (const { id, isDeleted } of await provider.messages(token, page)) {
-        if (id && !isDeleted && !entries[store.safeId(id)]) unknown.set(id, page);
+      for (const id of await provider.messages(token, page)) {
+        if (!entries[store.safeId(id)]) unknown.set(id, page);
       }
       if (unknown.size === before) break;
     }
@@ -267,7 +268,7 @@ async function trySync(address, deadline) {
   }
 }
 
-// Used by the hourly job and by "All mail". Random order, so a timeout never skips the same address twice.
+// Used by the scheduled job and by "All mail". Random order, so a timeout never skips the same address twice.
 export async function syncAll(budget, { includeGone = false } = {}) {
   const deadline = Date.now() + budget;
   const queue = (await store.getAddresses())
@@ -295,7 +296,7 @@ export async function openMessage(address, id) {
   const { attachments, ...rest } = message;
   return {
     ...rest,
-    attachments: attachments.map(({ name, type, contentId, inline, size, saved, tooBig }) => ({ name, type, contentId, inline, size, saved, tooBig })),
+    attachments: attachments.map(({ url, ...file }) => file),
   };
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { call, check, ok, service, sync } from './setup.mjs';
+import { check, ok, service, sync } from './setup.mjs';
 
 test('mail stays when the service throws it away or loses the address', async () => {
   const address = await ok('POST', 'addresses', {});
@@ -26,7 +26,7 @@ test('mail stays when the service throws it away or loses the address', async ()
   assert.equal(gone.messages.length, 2);
   service.domains = domains;
   await sync();
-  assert.equal((await ok('GET', 'state')).addresses.find((a) => a.id === address.id).gone, false, 'the hourly job tries again');
+  assert.equal((await ok('GET', 'state')).addresses.find((a) => a.id === address.id).gone, false, 'the scheduled job tries again');
 });
 
 test('an outage changes nothing and is reported', async () => {
@@ -38,7 +38,7 @@ test('an outage changes nothing and is reported', async () => {
   assert.equal(result.reachable, false);
   assert.equal(result.gone, false);
   assert.equal(result.messages.length, 1);
-  assert.equal((await call('POST', 'addresses', {})).status, 502);
+  assert.match((await ok('POST', 'addresses', {})).address, /\d{6}@(sharklasers|guerrillamailblock|grr|pokemail|spam4|guerrillamail)\./, 'the other service takes over');
   service.down = false;
 });
 

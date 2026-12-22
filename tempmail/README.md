@@ -18,14 +18,16 @@ Op je telefoon: open de link in je browser en kies **Add to Home Screen**.
 
 - **Gebruik dit niet voor belangrijke accounts.** De mails blijven bewaard, maar een adres kan ooit stoppen. Dan kan je daar geen wachtwoord meer mee resetten.
 - **Je mails staan in je Netlify-project.** Verwijder je dat project, dan zijn ze weg.
+- **Kies geen makkelijke naam** bij een eigen adres op Guerrilla Mail: wie de naam raadt, kan nieuwe mail lezen. Willekeurige namen zijn prima.
+- Bijlagen worden alleen bewaard bij adressen van mail.tm.
 - Sommige websites weigeren tijdelijke adressen. Kies dan een ander domein via het knopje naast **New address**.
 
 ## Hoe het werkt
 
 - `public/` is de app zelf.
 - `netlify/functions/api.mjs` doet het inloggen, adressen maken en mail ophalen.
-- `netlify/functions/sync.mjs` haalt elk uur alle nieuwe mail op, ook als de app dicht is.
-- De mail komt binnen via [mail.tm](https://mail.tm) (reserve: mail.gw) en wordt opgeslagen in Netlify Blobs.
+- `netlify/functions/sync.mjs` haalt elke 20 minuten alle nieuwe mail op, ook als de app dicht is.
+- De mail komt binnen via [mail.tm](https://mail.tm) of [Guerrilla Mail](https://www.guerrillamail.com) en wordt opgeslagen in Netlify Blobs.
 
 ## Zelf testen
 

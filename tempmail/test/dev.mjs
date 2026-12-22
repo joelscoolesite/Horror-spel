@@ -8,7 +8,7 @@ import { startFakeService, startStorage } from './fake-service.mjs';
 const port = Number(process.env.PORT ?? 8890);
 await startStorage(await mkdtemp(join(tmpdir(), 'tempmail-dev-')));
 const service = await startFakeService();
-process.env.TEMPMAIL_PROVIDERS ??= `fake=${service.url}`;
+if (process.env.REAL !== '1') process.env.TEMPMAIL_PROVIDERS = `fake=${service.url}`;
 process.env.APP_PASSWORD ??= 'testpassword';
 const { default: handler } = await import('../netlify/functions/api.mjs');
 

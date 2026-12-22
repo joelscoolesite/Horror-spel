@@ -258,11 +258,11 @@ function renderMail() {
   const code = state.messages.find((m) => m.id === mail.id && m.addressId === mail.addressId)?.code;
   const files = mail.attachments
     .map((file, n) => ({ ...file, n }))
-    .filter((f) => !f.inline)
+    .filter((f) => !f.ref)
     .map((f) =>
       f.saved
         ? el('a', { href: `/api/files/${mail.addressId}/${mail.id}/${f.n}`, download: f.name }, icon('file'), f.name, el('small', {}, size(f.size)))
-        : el('span', {}, f.name, el('small', {}, f.tooBig ? 'too big to save' : 'still saving')));
+        : el('span', {}, f.name, el('small', {}, f.unavailable ? "can't be saved" : f.tooBig ? 'too big to save' : 'still saving')));
   const body = el('div');
   $('mail').replaceChildren(
     el('h2', {}, mail.subject || 'No subject'),
@@ -291,13 +291,13 @@ async function showHtml(mail, holder, images) {
   const inline = new Map();
   await Promise.all(
     mail.attachments.map(async (file, n) => {
-      if (!file.contentId || !file.saved || !file.type.startsWith('image/')) return;
+      if (!file.ref || !file.saved || !file.type.startsWith('image/')) return;
       const res = await fetch(`/api/files/${mail.addressId}/${mail.id}/${n}`).catch(() => null);
-      if (res?.ok) inline.set(`cid:${file.contentId}`, URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: file.type })));
+      if (res?.ok) inline.set(file.ref, URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: file.type })));
     }),
   );
   if (state.open !== mail) return inline.forEach((url) => URL.revokeObjectURL(url));
-  doc.querySelectorAll('img[src^="cid:"]').forEach((img) => img.setAttribute('src', inline.get(img.getAttribute('src')) ?? ''));
+  doc.querySelectorAll('img[src^="cid:"], img[src^="attachment:"]').forEach((img) => img.setAttribute('src', inline.get(img.getAttribute('src')) ?? ''));
 
   const outside = /(src|background|srcset)\s*=\s*["']?\s*(https?:)?\/\/|url\(\s*["']?\s*(https?:)?\/\//i.test(doc.documentElement.outerHTML);
   const policy = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:${images ? ' https:' : ''}`;
@@ -369,17 +369,27 @@ $('new-phone').addEventListener('click', createRandom);
 
 $('new-options').addEventListener('click', async () => {
   $('new-error').textContent = '';
+  $('new-hint').hidden = true;
   for (const id of ['new-name', 'new-label']) $(id).value = '';
   $('new-domain').replaceChildren(el('option', { value: '' }, 'Loading…'));
   $('dialog-new').showModal();
   try {
     const domains = await api('GET', 'domains');
-    $('new-domain').replaceChildren(...domains.map((d) => el('option', { value: d.domain }, d.domain)));
+    $('new-domain').replaceChildren(...domains.map((d) => el('option', { value: d.domain, 'data-open': d.open }, d.domain)));
+    showOpenHint();
   } catch (error) {
     $('new-domain').replaceChildren(el('option', { value: '' }, 'Automatic'));
     $('new-error').textContent = error.message;
   }
 });
+
+// Some domains have no password behind them, so a guessable name means a readable inbox.
+function showOpenHint() {
+  const open = $('new-domain').selectedOptions[0]?.hasAttribute('data-open');
+  $('new-hint').hidden = !open || !$('new-name').value.trim();
+}
+$('new-domain').addEventListener('change', showOpenHint);
+$('new-name').addEventListener('input', showOpenHint);
 
 $('dialog-new').querySelector('form').addEventListener('submit', async (event) => {
   event.preventDefault();

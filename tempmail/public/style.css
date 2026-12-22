@@ -83,6 +83,9 @@ code { font-family: var(--mono); font-size: .95em; }
 .count { grid-row: 1 / span 2; grid-column: 2; align-self: center; min-width: 24px; padding: 2px 7px; border-radius: 12px; background: var(--paper); color: var(--paper-ink); font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { #addresses button:hover { background: var(--raised); } }
 
+.credit { color: var(--soft); font-size: 14px; padding: 20px 10px 0; }
+.credit a { color: inherit; }
+
 /* The current address, drawn as an envelope */
 .envelope { background: var(--paper); color: var(--paper-ink); border-radius: 10px; padding: 24px 16px 14px; position: relative; overflow: hidden; margin-bottom: 14px; }
 .envelope::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--airmail); }

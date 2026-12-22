@@ -56,6 +56,7 @@
       <button id="new-options" class="square" aria-label="New address with options" title="New address with options"><svg><use href="#i-options"/></svg></button>
     </div>
     <ul id="addresses"></ul>
+    <p class="credit">Mail comes in through <a href="https://mail.tm" target="_blank" rel="noopener noreferrer">mail.tm</a> and <a href="https://www.guerrillamail.com" target="_blank" rel="noopener noreferrer">Guerrilla Mail</a>.</p>
   </nav>
 
   <section id="pane-list" aria-label="Inbox">
@@ -88,6 +89,7 @@
     <select id="new-domain"></select>
     <label for="new-label">Used for <small>optional</small></label>
     <input id="new-label" autocomplete="off" maxlength="40" placeholder="Discord">
+    <p id="new-hint" role="status" hidden>Anyone who guesses this name can read new mail on it. Use a name that's hard to guess.</p>
     <p class="error" id="new-error" role="alert"></p>
     <div class="actions">
       <button type="button" class="quiet" data-close>Cancel</button>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TempMail</title>
+<meta name="theme-color" content="#131a26">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-title" content="TempMail">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="preload" href="/fonts/spline-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h10v11H9zM5 15V4h10"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-options" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9M13 6h4v4h-4zM7 14h4v4H7z"/></symbol>
+</svg>
+
+<main id="gate" hidden>
+  <form id="login" class="letter">
+    <h1>TempMail</h1>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p class="error" id="login-error" role="alert"></p>
+    <button class="primary">Log in</button>
+  </form>
+  <div id="setup" class="letter" hidden>
+    <h1>Set a password</h1>
+    <p id="setup-text"></p>
+    <ol>
+      <li>Open your project on Netlify.</li>
+      <li>Go to <b>Project configuration</b>, then <b>Environment variables</b>.</li>
+      <li>Add <code>APP_PASSWORD</code> with your password as the value.</li>
+      <li>Go to <b>Deploys</b> and choose <b>Trigger deploy</b>.</li>
+    </ol>
+  </div>
+</main>
+
+<div id="app" hidden>
+  <nav id="pane-addresses" aria-label="Addresses">
+    <header class="bar">
+      <h1>TempMail</h1>
+      <button id="logout" class="quiet">Log out</button>
+    </header>
+    <div class="new-row">
+      <button id="new" class="primary"><svg><use href="#i-plus"/></svg>New address</button>
+      <button id="new-options" class="square" aria-label="New address with options" title="New address with options"><svg><use href="#i-options"/></svg></button>
+    </div>
+    <ul id="addresses"></ul>
+  </nav>
+
+  <section id="pane-list" aria-label="Inbox">
+    <header class="bar" id="list-bar">
+      <button id="to-addresses" class="quiet back"><svg><use href="#i-back"/></svg>Addresses</button>
+      <span id="status" role="status"></span>
+      <button id="new-phone" class="primary"><svg><use href="#i-plus"/></svg>New</button>
+    </header>
+    <div id="current"></div>
+    <input id="search" type="search" placeholder="Search mail" aria-label="Search mail" autocomplete="off">
+    <ul id="messages"></ul>
+    <div id="list-empty" class="empty" hidden></div>
+  </section>
+
+  <article id="pane-mail" aria-label="Mail">
+    <header class="bar" id="mail-bar">
+      <button id="to-list" class="quiet back"><svg><use href="#i-back"/></svg>Inbox</button>
+      <button id="delete-mail" class="quiet danger"><svg><use href="#i-trash"/></svg>Delete</button>
+    </header>
+    <div id="mail"></div>
+  </article>
+</div>
+
+<dialog id="dialog-new">
+  <form method="dialog">
+    <h2>New address</h2>
+    <label for="new-name">Name <small>empty for a random one</small></label>
+    <input id="new-name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+    <label for="new-domain">Domain <small>try another if a site refuses it</small></label>
+    <select id="new-domain"></select>
+    <label for="new-label">Used for <small>optional</small></label>
+    <input id="new-label" autocomplete="off" maxlength="40" placeholder="Discord">
+    <p class="error" id="new-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="quiet" data-close>Cancel</button>
+      <button type="submit" class="primary">Create address</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-label">
+  <form method="dialog">
+    <h2>What is this address for?</h2>
+    <label for="label-text">Label</label>
+    <input id="label-text" autocomplete="off" maxlength="40" placeholder="Discord">
+    <div class="actions">
+      <button type="button" class="quiet" data-close>Cancel</button>
+      <button type="submit" class="primary">Save label</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-delete">
+  <form method="dialog">
+    <h2 id="delete-title"></h2>
+    <p id="delete-text"></p>
+    <div class="actions">
+      <button type="button" class="quiet" data-close autofocus>Keep it</button>
+      <button type="submit" class="primary destructive" id="delete-confirm"></button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

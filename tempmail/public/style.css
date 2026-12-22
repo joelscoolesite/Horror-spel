@@ -1,0 +1,161 @@
+@font-face { font-family: "Spline Sans"; src: url(/fonts/spline-sans.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Spline Sans Mono"; src: url(/fonts/spline-sans-mono.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+
+:root {
+  --ink: #131a26;
+  --panel: #1a2333;
+  --raised: #243046;
+  --line: #2e3b54;
+  --text: #e9eef7;
+  --soft: #9fadc6;
+  --paper: #f4efe4;
+  --paper-ink: #1b2333;
+  --red: #d8483f;
+  --blue: #3d6fc4;
+  --alert: #ff9a90;
+  --sans: "Spline Sans", system-ui, sans-serif;
+  --mono: "Spline Sans Mono", ui-monospace, monospace;
+  /* The edge of an airmail envelope. */
+  --airmail: repeating-linear-gradient(-45deg, var(--red) 0 10px, var(--paper) 10px 20px, var(--blue) 20px 30px, var(--paper) 30px 40px);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--ink); color: var(--text); font: 400 16px/1.45 var(--sans); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+ul { list-style: none; padding: 0; }
+h1, h2 { font-weight: 600; line-height: 1.2; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; white-space: nowrap; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.primary { background: var(--paper); color: var(--paper-ink); font-weight: 600; }
+.primary.destructive { background: var(--red); color: #fff; }
+.quiet { color: var(--soft); }
+.quiet.danger { color: var(--alert); }
+.square { width: 44px; padding: 0; border: 1px solid var(--line); color: var(--soft); }
+.error { color: var(--alert); min-height: 1.45em; }
+@media (hover: hover) {
+  .primary:hover:enabled { background: #fff; }
+  .primary.destructive:hover:enabled { background: #e65a51; }
+  .quiet:hover { background: var(--raised); color: var(--text); }
+  .square:hover { background: var(--raised); color: var(--text); }
+}
+
+input, select { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--ink); }
+input::placeholder { color: var(--soft); opacity: .75; }
+label { display: block; margin: 14px 0 6px; font-weight: 500; }
+label small { color: var(--soft); font-weight: 400; font-size: 14px; margin-left: 4px; }
+
+/* Log in */
+#gate { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.letter { width: min(100%, 380px); background: var(--panel); border-radius: 12px; padding: 34px 24px 24px; position: relative; overflow: hidden; }
+.letter::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--airmail); }
+.letter .primary { width: 100%; margin-top: 4px; }
+.letter .error { margin: 8px 0; font-size: 15px; }
+.letter p { margin-top: 10px; color: var(--soft); }
+.letter ol { padding-left: 20px; margin-top: 14px; display: grid; gap: 8px; }
+code { font-family: var(--mono); font-size: .95em; }
+
+/* Layout: three panes on a computer, one at a time on a phone */
+#app { height: 100dvh; display: grid; grid-template-columns: 290px minmax(320px, 400px) minmax(0, 1fr); }
+#app > * { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#pane-addresses { background: var(--panel); padding: 0 12px 20px; }
+#pane-list { border-right: 1px solid var(--line); padding: 0 14px 20px; }
+#pane-mail { padding: 0 24px 24px; display: flex; flex-direction: column; }
+.bar { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bar h1 { font-size: 20px; padding-left: 8px; }
+.back, #new-phone { display: none; }
+#new-phone { min-height: 40px; padding: 0 14px 0 10px; }
+#status { color: var(--soft); font-size: 14px; }
+#status.bad { color: var(--alert); }
+
+.new-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.new-row .primary { flex: 1; }
+
+#addresses button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; text-align: left; justify-items: start; padding: 9px 10px; min-height: 52px; align-content: center; }
+#addresses button[aria-current=true] { background: var(--raised); }
+#addresses .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+#addresses .sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 400 13px var(--mono); color: var(--soft); grid-column: 1; }
+#addresses .name.plain { font: 400 14px var(--mono); }
+#addresses .name.solo { grid-row: 1 / span 2; align-self: center; }
+.count { grid-row: 1 / span 2; grid-column: 2; align-self: center; min-width: 24px; padding: 2px 7px; border-radius: 12px; background: var(--paper); color: var(--paper-ink); font-size: 13px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { #addresses button:hover { background: var(--raised); } }
+
+/* The current address, drawn as an envelope */
+.envelope { background: var(--paper); color: var(--paper-ink); border-radius: 10px; padding: 24px 16px 14px; position: relative; overflow: hidden; margin-bottom: 14px; }
+.envelope::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--airmail); }
+.envelope .label { font-weight: 600; margin-bottom: 2px; }
+.envelope .address { font: 500 18px/1.35 var(--mono); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.envelope .gone { margin-top: 8px; color: #a3281f; font-size: 15px; }
+.envelope .actions { display: flex; gap: 6px; margin-top: 14px; }
+.envelope .copy { flex: 1; background: var(--paper-ink); color: var(--paper); font-weight: 600; }
+.envelope .icon { width: 44px; padding: 0; color: #56607a; }
+.envelope :focus-visible { outline-color: var(--blue); }
+@media (hover: hover) { .envelope .copy:hover { background: #2c3850; } .envelope .icon:hover { background: #e5ddcb; color: var(--paper-ink); } }
+.all-title { font-size: 20px; margin: 0 0 14px 2px; }
+
+#search { background: var(--panel); margin-bottom: 6px; }
+#messages > li { border-bottom: 1px solid var(--line); position: relative; }
+#messages .open { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; justify-items: start; text-align: left; padding: 12px 8px; border-radius: 0; font-weight: 400; }
+#messages .open > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#messages .from { color: var(--soft); }
+#messages time { color: var(--soft); font-size: 14px; }
+#messages .subject, #messages .preview, #messages .on { grid-column: 1 / -1; }
+#messages .preview, #messages .on { color: var(--soft); font-size: 14px; }
+#messages .on { font-family: var(--mono); font-size: 13px; }
+#messages .unread .from, #messages .unread .subject { color: var(--text); font-weight: 600; }
+#messages .unread::before { content: ""; position: absolute; left: -7px; top: 19px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+#messages [aria-current=true] { background: var(--raised); }
+@media (hover: hover) { #messages .open:hover { background: var(--panel); } #messages [aria-current=true]:hover { background: var(--raised); } }
+
+.code { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 1px dashed #56688c; background: var(--panel); min-height: 48px; }
+.code b { font: 600 21px var(--mono); letter-spacing: .08em; }
+.code span { display: inline-flex; gap: 8px; align-items: center; color: var(--soft); font-size: 15px; }
+#messages .code { margin: 0 8px 12px; width: calc(100% - 16px); }
+@media (hover: hover) { .code:hover { background: var(--raised); } }
+
+.empty { text-align: center; color: var(--soft); padding: 48px 16px; }
+.empty b { display: block; color: var(--text); font-weight: 600; font-size: 18px; margin-bottom: 4px; }
+.empty .primary { margin-top: 18px; }
+
+/* Reading */
+#mail { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#mail h2 { font-size: 24px; overflow-wrap: anywhere; margin-bottom: 10px; }
+.meta { color: var(--soft); font-size: 15px; margin-bottom: 14px; overflow-wrap: anywhere; }
+.meta b { color: var(--text); font-weight: 500; }
+#mail .code { margin-bottom: 14px; max-width: 420px; min-height: 58px; }
+#mail .code b { font-size: 26px; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.files a, .files span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+.files small { color: var(--soft); white-space: nowrap; }
+.images { align-self: flex-start; border: 1px solid var(--line); margin-bottom: 14px; }
+.body-html { width: 100%; border: 0; border-radius: 8px; background: #fff; min-height: 200px; }
+.body-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-width: 72ch; }
+.body-text a { color: #a9c6ff; }
+
+dialog { margin: auto; width: min(calc(100% - 32px), 420px); border: 0; border-radius: 12px; background: var(--panel); color: var(--text); padding: 22px; }
+dialog::backdrop { background: rgb(8 12 20 / .7); }
+dialog h2 { font-size: 20px; }
+dialog p { margin-top: 10px; color: var(--soft); overflow-wrap: anywhere; }
+dialog p.error { color: var(--alert); font-size: 15px; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--paper); color: var(--paper-ink); padding: 11px 18px; border-radius: 8px; font-weight: 500; box-shadow: 0 6px 24px rgb(0 0 0 / .4); max-width: calc(100% - 32px); z-index: 10; }
+
+@media (max-width: 900px) {
+  #app { display: block; }
+  #app > * { display: none; min-height: 100dvh; border: 0; overflow: visible; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
+  #app[data-pane=addresses] #pane-addresses, #app[data-pane=list] #pane-list { display: block; }
+  #app[data-pane=mail] #pane-mail { display: flex; }
+  #pane-addresses { background: var(--ink); }
+  .back, #new-phone { display: inline-flex; }
+  .back { margin-left: -8px; padding-left: 4px; }
+  #status { flex: 1; text-align: right; }
+  #mail h2 { font-size: 21px; }
+}
+@media (min-width: 901px) {
+  #mail-bar { justify-content: flex-end; }
+  #list-bar { min-height: 60px; }
+}

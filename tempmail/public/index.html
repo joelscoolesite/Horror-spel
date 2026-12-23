@@ -29,9 +29,12 @@
   <form id="login" class="letter">
     <h1>TempMail</h1>
     <label for="password">Password</label>
-    <input id="password" type="password" autocomplete="current-password" required>
+    <div class="password-row">
+      <input id="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+      <button type="button" id="show-password" class="quiet" aria-controls="password" aria-pressed="false">Show</button>
+    </div>
     <p class="error" id="login-error" role="alert"></p>
-    <button class="primary">Log in</button>
+    <button type="submit" class="primary">Log in</button>
   </form>
   <div id="setup" class="letter" hidden>
     <h1>Set a password</h1>

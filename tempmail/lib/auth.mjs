@@ -6,7 +6,8 @@ const DAYS = 180;
 const MAX_ATTEMPTS = 8;
 const LOCK_MS = 15 * 60 * 1000;
 
-const password = () => process.env.APP_PASSWORD ?? '';
+// Spaces around it are ignored: they slip in when pasting or typing on a phone.
+const password = () => (process.env.APP_PASSWORD ?? '').trim();
 export const passwordProblem = () =>
   !password() ? 'missing' : password().length < 8 ? 'short' : null;
 
@@ -45,7 +46,7 @@ export async function login(attempt, ip) {
   if (until > Date.now()) {
     return { status: 429, error: `Too many wrong passwords. Try again in ${Math.ceil((until - Date.now()) / 60000)} minutes.` };
   }
-  if (!timingSafeEqual(hash(String(attempt ?? '')), hash(password()))) {
+  if (!timingSafeEqual(hash(String(attempt ?? '').trim()), hash(password()))) {
     await store.changeAttempts(who, (a) => {
       a.count++;
       if (a.count >= MAX_ATTEMPTS) Object.assign(a, { count: 0, until: Date.now() + LOCK_MS });

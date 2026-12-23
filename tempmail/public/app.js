@@ -84,14 +84,22 @@ function showGate({ error, problem } = {}) {
   } else if (matchMedia('(hover: hover)').matches) $('password').focus();
 }
 
+function showPassword(on) {
+  $('password').type = on ? 'text' : 'password';
+  $('show-password').textContent = on ? 'Hide' : 'Show';
+  $('show-password').setAttribute('aria-pressed', String(on));
+}
+$('show-password').addEventListener('click', () => showPassword($('password').type === 'password'));
+
 $('login').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const button = $('login').querySelector('button');
+  const button = $('login').querySelector('.primary');
   button.disabled = true;
   $('login-error').textContent = '';
   try {
     await api('POST', 'login', { password: $('password').value });
     $('password').value = '';
+    showPassword(false);
     await start();
   } catch (error) {
     $('login-error').textContent = error.message === 'setup' ? '' : error.message;

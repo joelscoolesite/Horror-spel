@@ -53,6 +53,8 @@ label small { color: var(--soft); font-weight: 400; font-size: 14px; margin-left
 .letter { width: min(100%, 380px); background: var(--panel); border-radius: 12px; padding: 34px 24px 24px; position: relative; overflow: hidden; }
 .letter::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--airmail); }
 .letter .primary { width: 100%; margin-top: 4px; }
+.password-row { display: flex; gap: 6px; }
+.password-row button { border: 1px solid var(--line); min-width: 68px; }
 .letter .error { margin: 8px 0; font-size: 15px; }
 .letter p { margin-top: 10px; color: var(--soft); }
 .letter ol { padding-left: 20px; margin-top: 14px; display: grid; gap: 8px; }

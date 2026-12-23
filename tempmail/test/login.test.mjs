@@ -37,3 +37,13 @@ test('odd paths are refused', async () => {
   assert.equal((await call('GET', 'nope')).status, 404);
   assert.equal((await call('DELETE', 'addresses')).status, 404);
 });
+
+test('spaces around the password do not matter, on either side', async () => {
+  assert.equal((await call('POST', 'login', { password: ` ${PASSWORD} ` }, { ip: '8.8.8.1' })).status, 200);
+  process.env.APP_PASSWORD = `${PASSWORD}\n`;
+  assert.equal((await call('POST', 'login', { password: PASSWORD }, { ip: '8.8.8.1' })).status, 200);
+  process.env.APP_PASSWORD = ' short   ';
+  assert.equal((await call('POST', 'login', { password: 'short' }, { ip: '8.8.8.1' })).status, 503);
+  process.env.APP_PASSWORD = PASSWORD;
+  assert.equal((await call('POST', 'login', { password: PASSWORD.toUpperCase() }, { ip: '8.8.8.1' })).status, 401);
+});

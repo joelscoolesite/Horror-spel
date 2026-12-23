@@ -12,6 +12,8 @@ Je eigen tijdelijke e-mailadressen, op je telefoon en je pc. Alle mail die binne
    - Value: een eigen wachtwoord van minstens 8 tekens (langer is beter)
 5. Klik **Deploy**.
 
+Wachtwoord later veranderen: **Manage** → **Keys and secrets**. Het werkt pas na een nieuwe deploy.
+
 Op je telefoon: open de link in je browser en kies **Add to Home Screen**.
 
 ## Belangrijk
